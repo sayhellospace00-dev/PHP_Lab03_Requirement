@@ -1,0 +1,5 @@
+config.php
+
+uploads/items/*
+!uploads/items/.gitkeep
+!uploads/items/.htaccess
