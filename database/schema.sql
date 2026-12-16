@@ -42,7 +42,7 @@ CREATE TABLE items (
  
 -- Tài khoản mẫu (chỉ dùng để học):
 --   admin   / Admin@123    (role admin)
---   fool    / Fool00@      (role admin)
+--   fool    / Fool@123    (role admin)
 --   student / Student@123  (role user)
 INSERT INTO users (username, email, full_name, password_hash, role) VALUES
  ('admin',   'admin@foundit.local',   'Quản trị viên', '$2y$10$OtTZQpnIwc0XB6fdDQa4P.fhbCoRJLh087rhg7.c.qvTO3MC1fvoS', 'admin'),

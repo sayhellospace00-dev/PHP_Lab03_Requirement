@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+// login_user và logout_user nằm ở lần commit cho login, session, logout
 function login_user(array $user): void
 {
     session_regenerate_id(true);              // mã session mới: chống session fixation
@@ -36,4 +37,8 @@ function current_user(PDO $pdo): ?array
     }
     $_SESSION['role'] = $user['role'];        // đồng bộ khi admin vừa đổi quyền
     return $cache = $user;
+}
+function is_admin(?array $user): bool
+{
+    return $user !== null && $user['role'] === 'admin';
 }
