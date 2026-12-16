@@ -2,12 +2,13 @@
 require __DIR__ . '/lib/bootstrap.php';
 $me = current_user($pdo);
 
+
+// Từ dòng 7 đến 111 là Tìm kiếm, sắp xếp, phân trang và chặn SQL Injection
 // 1) Đọc tham số GET
 $q    = trim((string)($_GET['q'] ?? ''));
 $category = trim((string)($_GET['category'] ?? ''));
 $status = (string)($_GET['status'] ?? 'open');
 $page = max(1, (int)($_GET['page'] ?? 1));
-$sort = (string)($_GET['sort'] ?? 'newest');
 
 if (!in_array($status, ['open', 'returned', 'all'], true)) {
     $status = 'open';
@@ -46,17 +47,30 @@ $whereSQL = $where
     ? 'WHERE ' . implode(' AND ', $where)
     : '';
 
-$sortOptions = [
-    'newest' => 'i.id DESC',
-    'oldest' => 'i.id ASC',
-];
+// 2. Đếm tổng số tin sau khi áp dụng bộ lọc
+$countSQL = "
+    SELECT COUNT(*)
+    FROM items i
+    JOIN users u ON i.user_id = u.id
+    $whereSQL
+";
 
-if (!isset($sortOptions[$sort])) {
-    $sort = 'newest';
-}
+$stmt = $pdo->prepare($countSQL);
+$stmt->execute($params);
 
-$orderSQL = $sortOptions[$sort];
+$totalItems = (int)$stmt->fetchColumn();
 
+// 3. Tính số trang
+$perPage = (int)$config['per_page'];
+$perPage = max(1, $perPage);
+
+$pages = max(1, (int)ceil($totalItems / $perPage));
+
+$page = min($page, $pages);
+
+$offset = ($page - 1) * $perPage;
+
+// 4. Lấy tin đăng của trang hiện tại
 $sql = "
     SELECT
         i.id,
@@ -73,15 +87,24 @@ $sql = "
     FROM items i
     JOIN users u ON i.user_id = u.id
     $whereSQL
-    ORDER BY $orderSQL
+    ORDER BY i.id ASC
+    LIMIT :limit OFFSET :offset
 ";
 
 $stmt = $pdo->prepare($sql);
-$stmt->execute($params);
+
+// Gắn tham số tìm kiếm
+foreach ($params as $k => $v) {
+    $stmt->bindValue(':' . $k, $v);
+}
+
+// LIMIT và OFFSET phải là số nguyên
+$stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+
+$stmt->execute();
 
 $items = $stmt->fetchAll();
-
-$totalItems = count($items);
 
 $pageTitle = 'Tin đăng';
 require __DIR__ . '/partials/header.php';
@@ -123,16 +146,6 @@ require __DIR__ . '/partials/header.php';
         <option value="all"
             <?= $status === 'all' ? 'selected' : '' ?>>
             Tất cả trạng thái
-        </option>
-    </select>
-    <select name="sort">
-        <option value="newest"
-            <?= $sort === 'newest' ? 'selected' : '' ?>>
-            Mới nhất
-        </option>
-        <option value="oldest"
-            <?= $sort === 'oldest' ? 'selected' : '' ?>>
-            Cũ nhất
         </option>
     </select>
     <button type="submit" class="btn">
