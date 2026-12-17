@@ -38,6 +38,34 @@ function current_user(PDO $pdo): ?array
     $_SESSION['role'] = $user['role'];        // đồng bộ khi admin vừa đổi quyền
     return $cache = $user;
 }
+/** Canh cửa 1: chưa đăng nhập -> về login.php (302/303). */
+function require_login(PDO $pdo): array
+{
+    $user = current_user($pdo);
+    if ($user === null) {
+        flash('error', 'Vui lòng đăng nhập để tiếp tục.');
+        redirect_to('login.php');
+    }
+    return $user;
+}
+ 
+/** Canh cửa 2: đã đăng nhập nhưng sai vai trò -> 403 Forbidden. */
+function require_role(PDO $pdo, string $role): array
+{
+    $user = require_login($pdo);
+    if ($user['role'] !== $role) {
+        http_response_code(403);
+        $pageTitle = '403 Forbidden';
+        require __DIR__ . '/../partials/header.php';
+        echo '<section class="panel center"><h1>403 — Forbidden</h1>'
+           . '<p>Bạn đã đăng nhập nhưng không có quyền truy cập trang này.</p>'
+           . '<p><a class="btn" href="index.php">Về trang sản phẩm</a></p></section>';
+        require __DIR__ . '/../partials/footer.php';
+        exit;
+    }
+    return $user;
+}
+
 function is_admin(?array $user): bool
 {
     return $user !== null && $user['role'] === 'admin';
