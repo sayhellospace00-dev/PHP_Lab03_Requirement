@@ -167,6 +167,7 @@ require __DIR__ . '/partials/header.php';
                     href="item_detail.php?id=<?= (int)$item['id'] ?>"
                     class="thumb"
                 >
+                
 
                 </a>
                 <!-- Nội dung -->
@@ -200,9 +201,20 @@ require __DIR__ . '/partials/header.php';
             </article>
         <?php endforeach; ?>
     </div>
+    <?php if ($pages > 1): ?>
+    <?php $link = fn($p) => 'index.php?' . http_build_query(
+        ['q' => $q, 'category' => $category, 'status' => $status, 'page' => $p]); ?>
+        <nav class="pager">
+            <?php if ($page > 1): ?>
+                <a href="<?= e($link($page - 1)) ?>">‹ Trước</a>
+            <?php endif; ?>
+            <?php for ($i = 1; $i <= $pages; $i++): ?>
+                <a class="<?= $i === $page ? 'current' : '' ?>" href="<?= e($link($i)) ?>"><?= $i ?></a>
+            <?php endfor; ?>
+            <?php if ($page < $pages): ?>
+                <a href="<?= e($link($page + 1)) ?>">Sau ›</a>
+            <?php endif; ?>
+        </nav>
+    <?php endif; ?>
 <?php endif; ?>
-
 <?php require __DIR__ . '/partials/footer.php'; ?>
-
-
-

@@ -57,3 +57,67 @@ function take_flashes(): array
     unset($_SESSION['flash']);
     return $items;
 }
+
+/* ---------- Validation tin đăng (dùng chung cho create & edit) ---------- */
+ 
+function validate_item(array $input): array
+{
+    $errors = [];
+    $title       = trim((string)($input['title'] ?? ''));
+    $description = trim((string)($input['description'] ?? ''));
+    $category    = trim((string)($input['category'] ?? ''));
+    $location    = trim((string)($input['location'] ?? ''));
+    $foundDate   = trim((string)($input['found_date'] ?? ''));
+    
+    $allowedCategories = [
+        'ĐỒ ĐIỆN TỬ',
+        'QUẦN ÁO/BALO',
+        'GIẤY TỜ/THẺ',
+        'VÍ/TIỀN',
+        'KHÁC'
+    ];
+    // Tiêu đề
+    if ($title === '') {
+        $errors['title'] = 'Tiêu đề là bắt buộc.';
+    } elseif (mb_strlen($title) < 2 || mb_strlen($title) > 120) {
+        $errors['title'] = 'Tiêu đề phải từ 2 đến 120 ký tự.';
+    }
+
+    // Mô tả
+    if ($description === '') {
+        $errors['description'] = 'Mô tả là bắt buộc.';
+    } elseif (mb_strlen($description) > 1000) {
+        $errors['description'] = 'Mô tả không được vượt quá 1000 ký tự.';
+    }
+
+    // Danh mục
+    if (!in_array($category, $allowedCategories, true)) {
+        $errors['category'] = 'Danh mục không hợp lệ.';
+    }
+
+    // Địa điểm
+    if ($location === '') {
+        $errors['location'] = 'Địa điểm tìm thấy là bắt buộc.';
+    } elseif (mb_strlen($location) > 100) {
+        $errors['location'] = 'Địa điểm không được vượt quá 100 ký tự.';
+    }
+
+    // Ngày tìm thấy
+    $date = DateTime::createFromFormat('!Y-m-d', $foundDate);
+    $validDate = $date && $date->format('Y-m-d') === $foundDate;
+
+    if (!$validDate) {
+        $errors['found_date'] = 'Ngày tìm thấy không hợp lệ.';
+    }
+
+    return [
+        'errors' => $errors,
+        'data' => [
+            'title'       => $title,
+            'description' => $description,
+            'category'    => $category,
+            'location'    => $location,
+            'found_date'  => $foundDate,
+        ],
+    ];
+}
