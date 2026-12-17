@@ -1,65 +1,50 @@
 <?php
 require __DIR__ . '/lib/bootstrap.php';
-$me = require_login($pdo);  // admin và user đều được đăng tin
+$me = require_login($pdo);
 
-$data = [
-    'title'       => '',
-    'description' => '',
-    'category'    => '',
-    'location'    => '',
-    'found_date'  => date('Y-m-d'),
-];
-$errors = [];
+if (!is_post()) {                            // không xoá dữ liệu bằng link GET
+    http_response_code(405);
+    header('Allow: POST');
+    exit('405 — Method Not Allowed');
+}
+verify_csrf();
 
-if (is_post()) {
-    verify_csrf();
-    $result = validate_item($_POST);
-    $errors = $result['errors'];
-    $data   = $result['data'];
-
-    $image = null;
-    if (!$errors) {                          // dữ liệu đúng rồi mới nhận file
-        $up = save_uploaded_image($_FILES['image'] ?? null, 'items', $config['upload_max_bytes']);
-        if (!$up['ok']) {
-            $errors['image'] = $up['error'];
-        } elseif ($up['name'] === null) {    // upload.php cho phép bỏ trống, ở đây thì không
-            $errors['image'] = 'Vui lòng chọn ảnh món đồ.';
-        }
-        $image = $up['name'];
-    }
-
-    if (!$errors) {
-        try {
-            $stmt = $pdo->prepare(
-                'INSERT INTO items (user_id, title, description, category, location, found_date, photo) VALUES (?, ?, ?, ?, ?, ?, ?)'
-            );
-            $stmt->execute([
-                $me['id'],
-                $data['title'],
-                $data['description'],
-                $data['category'],
-                $data['location'],
-                $data['found_date'],
-                $image,
-            ]);
-            $newId = (int)$pdo->lastInsertId();
-            flash('success', 'Đã đăng tin. Cảm ơn bạn đã giúp tìm lại đồ!');
-            redirect_to("item_detail.php?id=$newId");
-        } catch (PDOException $ex) {
-            error_log($ex->getMessage());
-            delete_upload('items', $image);
-            $errors['form'] = 'Không đăng được tin. Vui lòng thử lại.';
-        }
-    }
+$id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$item = false;
+if ($id !== false) {
+    $stmt = $pdo->prepare('SELECT user_id, photo FROM items WHERE id = ?');
+    $stmt->execute([$id]);
+    $item = $stmt->fetch();
+}
+if (!$item) {
+    flash('error', 'Không tìm thấy tin đăng.');
+    redirect_to('index.php');
 }
 
-$pageTitle = 'Đăng tin nhặt được đồ';
-$submitLabel = 'Đăng tin';
-require __DIR__ . '/partials/header.php';
-?>
-<section class="page-head"><h1>Đăng tin nhặt được đồ</h1></section>
-<?php if (isset($errors['form'])): ?>
-    <div class="alert alert-error"><?= e($errors['form']) ?></div>
-<?php endif; ?>
-<?php require __DIR__ . '/partials/item_form.php'; ?>
-<?php require __DIR__ . '/partials/footer.php'; ?>
+// Chỉ người đăng tin hoặc admin được xoá
+if ($me['role'] !== 'admin' && (int)$item['user_id'] !== (int)$me['id']) {
+    http_response_code(403);
+    $pageTitle = 'Không có quyền';
+    require __DIR__ . '/partials/header.php';
+    echo '<section class="panel center"><h1>403</h1>'
+       . '<p>Bạn chỉ được xoá tin đăng của chính mình.</p>'
+       . '<a class="btn" href="index.php">Về danh sách</a></section>';
+    require __DIR__ . '/partials/footer.php';
+    exit;
+}
+
+try {
+    $stmt = $pdo->prepare('DELETE FROM items WHERE id = ?');
+    $stmt->execute([$id]);
+} catch (PDOException $ex) {
+    error_log($ex->getMessage());
+    flash('error', 'Không xoá được tin. Vui lòng thử lại.');
+    redirect_to("item_detail.php?id=$id");
+}
+
+// Xoá dòng trong CSDL thành công rồi mới xoá ảnh
+if ($item['photo']) {
+    delete_upload('items', $item['photo']);
+}
+flash('success', "Đã xoá tin #$id.");
+redirect_to('index.php');
