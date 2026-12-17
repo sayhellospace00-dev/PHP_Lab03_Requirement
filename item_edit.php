@@ -23,7 +23,13 @@ if (!$item) {
 // 2) Chỉ người đăng tin hoặc admin được sửa
 if ($me['role'] !== 'admin' && (int)$item['user_id'] !== (int)$me['id']) {
     http_response_code(403);
-    exit('403 — Bạn không có quyền sửa tin này.');
+    $pageTitle = 'Không có quyền';
+    require __DIR__ . '/partials/header.php';
+    echo '<section class="panel center"><h1>403</h1>'
+       . '<p>Bạn chỉ được sửa hoặc xoá tin đăng của chính mình.</p>'
+       . '<a class="btn" href="index.php">Về danh sách</a></section>';
+    require __DIR__ . '/partials/footer.php';
+    exit;
 }
 
 $data = [
