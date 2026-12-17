@@ -46,7 +46,12 @@ $stmt = $pdo->prepare(
 $stmt->execute($params);
 $items = $stmt->fetchAll();
 
-$link = fn($p) => 'index.php?' . http_build_query(compact('q', 'category', 'status') + ['page' => $p]);
+$link = fn($p) => 'index.php?' . http_build_query([
+    'q'        => $q,
+    'category' => $category,
+    'status'   => $status,
+    'page'     => $p,
+]);
 
 $pageTitle = 'Tin đăng';
 require __DIR__ . '/partials/header.php';
