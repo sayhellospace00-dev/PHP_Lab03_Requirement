@@ -53,7 +53,7 @@ if (is_post()) {
     }
 }
  
-$pageTitle = 'Đăng tin tìm đồ';
+$pageTitle = 'Đăng tin nhặt được đồ';
 $submitLabel = 'Đăng tin';
 require __DIR__ . '/partials/header.php';
 ?>
