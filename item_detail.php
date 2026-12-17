@@ -63,13 +63,13 @@ require __DIR__ . '/partials/header.php';
     <?php if ($canManage): ?>
       <div style="display:flex; gap:8px; margin-top:14px">
         <a class="btn ghost sm" href="item_edit.php?id=<?= (int)$item['id'] ?>">Sửa</a>
-        <?php if ($isOpen): ?>
-          <form class="inline" method="post" action="item_return.php">
-            <?= csrf_field() ?>
-            <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
-            <button class="btn sm">✓ Đánh dấu đã trả</button>
-          </form>
-        <?php endif; ?>
+        
+        <form class="inline" method="post" action="item_status.php">
+          <?= csrf_field() ?>
+          <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
+          <button class="btn sm"><?= $isOpen ? '✓ Đánh dấu đã trả' : '↺ Mở lại tin' ?></button>
+        </form>
+
         <form class="inline" method="post" action="item_delete.php" onsubmit="return confirm('Xoá tin này?')">
           <?= csrf_field() ?>
           <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
