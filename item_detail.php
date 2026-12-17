@@ -23,10 +23,6 @@ if (!$item) {
 }
 
 // Chủ tin hoặc admin mới được quản lý
-if (!$me || ($me['role'] !== 'admin' && (int)$me['id'] !== (int)$item['user_id'])) {
-    http_response_code(403);
-    exit('403 — Bạn không có quyền xem tin này.');
-}
 $canManage = $me && ($me['role'] === 'admin' || (int)$me['id'] === (int)$item['user_id']);
 $isOpen = $item['status'] === 'open';
 
@@ -36,7 +32,13 @@ require __DIR__ . '/partials/header.php';
 <p><a href="index.php">← Danh sách tin</a></p>
 
 <div class="detail-layout">
-
+  <div class="detail-image">
+    <?php if ($item['photo']): ?>
+      <img src="<?= e(upload_url('items', $item['photo'])) ?>" alt="<?= e($item['title']) ?>">
+    <?php else: ?>
+      <div class="noimg">Chưa có ảnh</div>
+    <?php endif; ?>
+  </div>
 
   <section class="detail-info">
     <div class="category"><?= e($item['category']) ?></div>

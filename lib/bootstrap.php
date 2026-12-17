@@ -12,3 +12,4 @@ $config = require __DIR__ . '/../config.php';
 require_once __DIR__ . '/functions.php';
 require __DIR__ . '/db.php';            // tạo $pdo
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/upload.php';

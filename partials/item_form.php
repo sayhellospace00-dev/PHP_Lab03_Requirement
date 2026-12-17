@@ -52,8 +52,8 @@ $categories = [
 
   <?php if (!empty($currentImage)): ?>
     <div class="current-image">
-      <img src="<?= e(upload_url('products', $currentImage)) ?>" alt="Ảnh hiện tại">
-      <label class="check"><input type="checkbox" name="remove_image" value="1"> Xoá ảnh hiện tại</label>
+      <img src="<?= e(upload_url('items', $currentImage)) ?>" alt="Ảnh hiện tại">
+      <span class="muted small">Ảnh hiện tại. Chọn file mới nếu muốn thay.</span>
     </div>
   <?php endif; ?>
 

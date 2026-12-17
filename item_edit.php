@@ -1,8 +1,8 @@
 <?php
 require __DIR__ . '/lib/bootstrap.php';
 $me = require_login($pdo);
- 
-// 1) Tìm sản phẩm theo id (GET khi mở form, POST khi lưu đều mang id trên URL)
+
+// 1) Tìm tin theo id (GET khi mở form, POST khi lưu đều mang id trên URL)
 $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $item = false;
 if ($id !== false) {
@@ -20,12 +20,12 @@ if (!$item) {
     exit;
 }
 
-
 // 2) Chỉ người đăng tin hoặc admin được sửa
 if ($me['role'] !== 'admin' && (int)$item['user_id'] !== (int)$me['id']) {
     http_response_code(403);
     exit('403 — Bạn không có quyền sửa tin này.');
 }
+
 $data = [
     'title'       => $item['title'],
     'description' => $item['description'],
@@ -40,7 +40,7 @@ if (is_post()) {
     $result = validate_item($_POST);
     $errors = $result['errors'];
     $data   = $result['data'];
- 
+
     $image = $item['photo'];
     $newImage = null;
     if (!$errors) {
@@ -50,11 +50,12 @@ if (is_post()) {
         } elseif ($up['name'] !== null) {
             $newImage = $up['name'];         // có ảnh mới -> thay ảnh cũ
             $image = $newImage;
-        } elseif (!empty($_POST['remove_image'])) {
-            $image = null;                   // không có ảnh mới nhưng tick "Xoá ảnh"
+        }
+        if (empty($errors['image']) && empty($image)) {
+            $errors['image'] = 'Vui lòng chọn ảnh món đồ.';
         }
     }
- 
+
     if (!$errors) {
         try {
             $stmt = $pdo->prepare(
@@ -70,20 +71,20 @@ if (is_post()) {
                 $item['id'],
             ]);
             if ($image !== $item['photo'] && !empty($item['photo'])) {
-                delete_upload('products', $item['photo']);   // dọn ảnh cũ sau khi DB đã cập nhật
+                delete_upload('items', $item['photo']);   // dọn ảnh cũ sau khi DB đã cập nhật
             }
             flash('success', "Đã cập nhật tin #{$item['id']}.");
-            redirect_to("item_detail.php?id=$newId");
+            redirect_to('index.php');
         } catch (PDOException $ex) {
             error_log($ex->getMessage());
             if ($newImage !== null) {
-                delete_upload('products', $newImage);
+                delete_upload('items', $newImage);
             }
             $errors['form'] = 'Không cập nhật được tin. Vui lòng thử lại.';
         }
     }
 }
- 
+
 $pageTitle = 'Sửa tin đăng';
 $submitLabel = 'Cập nhật';
 $currentImage = $item['photo'];

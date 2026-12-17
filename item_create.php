@@ -16,9 +16,16 @@ if (is_post()) {
     $result = validate_item($_POST);
     $errors = $result['errors'];
     $data   = $result['data'];
- 
-
- 
+    $image = null;
+    if (!$errors) {                          // dữ liệu đúng rồi mới nhận file
+        $up = save_uploaded_image($_FILES['image'] ?? null, 'items', $config['upload_max_bytes']);
+        if (!$up['ok']) {
+            $errors['image'] = $up['error'];
+        } elseif ($up['name'] === null) {
+            $errors['image'] = 'Vui lòng chọn ảnh món đồ.';
+        }
+        $image = $up['name'];
+    }
     if (!$errors) {
         try {
             $stmt = $pdo->prepare(
@@ -35,7 +42,7 @@ if (is_post()) {
             ]);
             $newId = (int)$pdo->lastInsertId();
             flash('success', "Đã đăng tin #$newId: {$data['title']}.");
-            redirect_to('index.php');
+            redirect_to("item_detail.php?id=$newId");
         } catch (PDOException $ex) {
             error_log($ex->getMessage());
             if ($image !== null) {
